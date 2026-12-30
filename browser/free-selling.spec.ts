@@ -81,7 +81,9 @@ async function draft(page: Page) {
   await expect(page.locator(".thumb")).toHaveCount(2);
   await page.getByRole("button", { name: "These photos are one item" }).click();
   await page.getByRole("button", { name: /Write.*listing/i }).click();
-  await expect(page.getByText("Cameras", { exact: true }).first()).toBeVisible();
+  await expect(
+    page.getByText("Cameras", { exact: true }).first(),
+  ).toBeVisible();
 }
 
 for (const width of [1280, 390])
@@ -105,18 +107,18 @@ for (const width of [1280, 390])
       .selectOption("USED_EXCELLENT");
     await expect(page.locator(".badge")).toContainText("1 ready");
     await expect(
-      page.getByRole("link", { name: /Start a listing on eBay/ }),
+      page.getByRole("link", { name: "Open eBay ↗" }),
     ).toHaveAttribute("href", "https://www.ebay.com.au/sl/prelist/suggest");
-    await page.getByRole("button", { name: /Copy everything/ }).click();
-    const text = await page.evaluate(() => navigator.clipboard.readText());
-    for (const part of [
-      "Title: Canon R5 Camera",
-      "Category: Cameras",
-      "Condition: Used",
-      "Price: 200.00",
-      "Brand: Canon",
-    ])
-      expect(text).toContain(part);
+    const clip = () => page.evaluate(() => navigator.clipboard.readText());
+    const panel = page.getByRole("region", { name: "Copy to eBay" });
+    await panel.getByRole("button", { name: "📋 Copy title" }).click();
+    expect(await clip()).toBe("Canon R5 Camera");
+    await panel.getByRole("button", { name: /whole description/ }).click();
+    expect(await clip()).toBe(
+      "Visible scuff. Untested.\n\nCondition: Used\n\nDetails:\n• Brand: Canon\n• Model: R5",
+    );
+    await panel.getByRole("button", { name: /Copy price/ }).click();
+    expect(await clip()).toBe("200.00");
     const names: string[] = [];
     page.on("download", (d) => names.push(d.suggestedFilename()));
     await page.getByRole("button", { name: /Save 2 photos/ }).click();
@@ -128,15 +130,15 @@ for (const width of [1280, 390])
     await page.locator(".manual-listing").screenshot({
       path: `test-results/free-${width}.png`,
     });
-    await page.getByRole("button", { name: /saved it on eBay/ }).click();
-    await expect(page.locator(".badge")).toContainText("1 on eBay");
+    await page.getByRole("button", { name: /Tick off this item/ }).click();
+    await expect(page.locator(".badge")).toContainText("1 done");
     await expect(page.getByRole("status").first()).toContainText(
       "Saved on this device",
     );
     await page.reload();
-    await expect(page.locator(".badge")).toContainText("1 on eBay");
+    await expect(page.locator(".badge")).toContainText("1 done");
     await page.getByRole("button", { name: "Undo" }).click();
-    await expect(page.locator(".badge")).toContainText("0 on eBay");
+    await expect(page.locator(".badge")).toContainText("0 done");
     expect(
       calls.filter((c) =>
         /options|publish|upload|location|next-sku|ebay\/status/.test(c),
