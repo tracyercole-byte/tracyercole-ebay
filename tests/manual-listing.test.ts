@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { draftIssues } from "@/lib/client-review";
-import { manualListingFields, manualListingText } from "@/lib/manual-listing";
+import { manualListingFields, manualDescriptionBlock } from "@/lib/manual-listing";
 import type { ItemGroup } from "@/lib/types";
 
 const group = {
@@ -42,7 +42,9 @@ it("lists what eBay's form asks for, skipping blanks", () => {
     { label: "Brand", value: "Borelli" },
     { label: "Colour", value: "Tan, Brown" },
   ]);
-  expect(manualListingText(group)).toContain("Colour: Tan, Brown");
+  expect(manualDescriptionBlock(group)).toBe(
+    "Tan boots.\n\nCondition: Pre-owned - Good\n\nDetails:\n• Brand: Borelli\n• Colour: Tan, Brown",
+  );
 });
 it("needs no eBay policies on Free selling", () => {
   expect(draftIssues(group)).toEqual([]);
