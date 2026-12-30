@@ -65,16 +65,23 @@ export function manualListingFields(g: ItemGroup): {
   return { main, specifics };
 }
 
-export function manualListingText(g: ItemGroup): string {
+/** One block for eBay's description box: description, condition and details. */
+export function manualDescriptionBlock(g: ItemGroup): string {
   const { main, specifics } = manualListingFields(g);
-  const lines = main.map((f) =>
-    f.label === "Description"
-      ? `Description:\n${f.value}`
-      : `${f.label}: ${f.value}`,
-  );
-  if (specifics.length)
-    lines.push(
-      `Item specifics:\n${specifics.map((f) => `${f.label}: ${f.value}`).join("\n")}`,
+  const get = (label: string) =>
+    main.find((f) => f.label === label)?.value ?? "";
+  const description = get("Description");
+  const notes = get("Condition notes");
+  const condition = get("Condition");
+  const parts = [description];
+  const extraNotes = notes && !description.includes(notes) ? notes : "";
+  if (condition || extraNotes)
+    parts.push(
+      `Condition: ${[condition, extraNotes].filter(Boolean).join(". ")}`,
     );
-  return lines.join("\n\n");
+  if (specifics.length)
+    parts.push(
+      `Details:\n${specifics.map((f) => `• ${f.label}: ${f.value}`).join("\n")}`,
+    );
+  return parts.filter(Boolean).join("\n\n");
 }
