@@ -921,7 +921,7 @@ export default function Home() {
       (g) => g.listing && g.postStatus !== "posted",
     ).length;
     const warning = unposted
-      ? `${unposted} written listing${unposted === 1 ? " has" : "s have"} not been ${AUTO_POST ? "posted to" : "saved on"} eBay and will be deleted.\n\n`
+      ? `${unposted} written listing${unposted === 1 ? " has" : "s have"} not been ${AUTO_POST ? "posted to eBay" : "ticked off"} and will be deleted.\n\n`
       : "";
     if (
       !window.confirm(

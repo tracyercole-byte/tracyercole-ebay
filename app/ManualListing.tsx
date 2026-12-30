@@ -6,7 +6,7 @@ import {
   EBAY_DRAFTS_URL,
   EBAY_SELL_URL,
   manualListingFields,
-  manualListingText,
+  manualDescriptionBlock,
 } from "@/lib/manual-listing";
 import type { ItemGroup, Photo } from "@/lib/types";
 
@@ -67,7 +67,7 @@ export function ManualListing({
   if (group.postStatus === "posted")
     return (
       <div className="manual-listing">
-        <p className="post-result ok">✅ Saved on eBay</p>
+        <p className="post-result ok">✅ Ticked off as done</p>
         <div className="copy-row">
           <a
             className="btn-ghost"
@@ -88,6 +88,9 @@ export function ManualListing({
       </div>
     );
 
+  const title = main.find((f) => f.label === "Title")?.value ?? "";
+  const price = main.find((f) => f.label === "Price")?.value ?? "";
+  const block = manualDescriptionBlock(group);
   const row = (f: { label: string; value: string }) => (
     <li key={f.label}>
       <span className="manual-label">{f.label}</span>
@@ -96,8 +99,8 @@ export function ManualListing({
     </li>
   );
   return (
-    <section className="manual-listing" aria-label="Save as a draft on eBay">
-      <h4>Save as a draft on eBay</h4>
+    <section className="manual-listing" aria-label="Copy to eBay">
+      <h4>Copy to eBay</h4>
       <ol className="manual-steps">
         <li>
           <button
@@ -111,42 +114,48 @@ export function ManualListing({
           {notice && <p role="status">{notice}</p>}
         </li>
         <li>
-          <CopyButton text={group.listing?.title ?? ""} label="title first" />{" "}
+          <CopyButton text={title} label="title" />{" "}
           <a
             className="btn-ghost"
             href={EBAY_SELL_URL}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Start a listing on eBay ↗
+            Open eBay ↗
           </a>
+          <p>Paste the title on eBay, then add the photos.</p>
         </li>
         <li>
-          Add the photos, then copy each part below into eBay&rsquo;s form.
-          Choose postage on eBay.
+          <CopyButton text={block} label="whole description" />
+          <p>Paste it into eBay&rsquo;s description box.</p>
         </li>
+        {price && (
+          <li>
+            <CopyButton text={price} label={`price $${price}`} />
+          </li>
+        )}
         <li>
-          On eBay, choose <strong>Save for later</strong> instead of listing it.
-          It will be in your eBay drafts.
-        </li>
-        <li>
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => onGroupEdit(group.id, { postStatus: "posted" })}
-          >
-            ✅ I&rsquo;ve saved it on eBay
-          </button>
+          Fill in anything else eBay asks for, choose postage, then save it as a
+          draft or list it on eBay.
         </li>
       </ol>
-      <CopyButton text={manualListingText(group)} label="everything" />
-      <ul className="manual-fields">{main.map(row)}</ul>
-      {specifics.length > 0 && (
-        <>
-          <h5>Item specifics</h5>
-          <ul className="manual-fields">{specifics.map(row)}</ul>
-        </>
-      )}
+      <h5>What &ldquo;whole description&rdquo; copies</h5>
+      <p className="manual-preview">{block}</p>
+      <p>Buyers will see all of this. To change it, edit the listing above.</p>
+      <details>
+        <summary>Copy one detail at a time</summary>
+        <ul className="manual-fields">{[...main, ...specifics].map(row)}</ul>
+      </details>
+      <button
+        type="button"
+        className="btn-ghost"
+        onClick={() => onGroupEdit(group.id, { postStatus: "posted" })}
+      >
+        ☑️ Tick off this item
+      </button>
+      <p>
+        This only marks it as done here. It doesn&rsquo;t send anything to eBay.
+      </p>
     </section>
   );
 }

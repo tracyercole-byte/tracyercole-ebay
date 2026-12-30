@@ -164,7 +164,7 @@ export function ListingsView(props: ListingsViewProps) {
         <h3 id="listings-heading">Your listings</h3>
         <span className="badge">
           {done}/{groups.length} drafts written · {ready.length} ready ·{" "}
-          {posted} {AUTO_POST ? "posted" : "on eBay"}
+          {posted} {AUTO_POST ? "posted" : "done"}
         </span>
       </div>
       <div className="batch-toolbar">
@@ -186,9 +186,7 @@ export function ListingsView(props: ListingsViewProps) {
             <option value="ready">
               {AUTO_POST ? "Ready to post" : "Ready for eBay"}
             </option>
-            <option value="posted">
-              {AUTO_POST ? "Posted" : "Saved on eBay"}
-            </option>
+            <option value="posted">{AUTO_POST ? "Posted" : "Done"}</option>
           </select>
         </label>
         {remaining > 0 && (
@@ -521,7 +519,7 @@ export function ListingsView(props: ListingsViewProps) {
                           {g.postStatus === "posted"
                             ? AUTO_POST
                               ? "Posted to eBay"
-                              : "Saved on eBay"
+                              : "Done"
                             : g.postStatus === "posting"
                               ? "Posting…"
                               : g.status === "writing"
