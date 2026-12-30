@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 export default defineConfig({
   testDir: "./browser",
+  // Posting tests need a build made with NEXT_PUBLIC_EBAY_AUTO_POST=true.
+  ...(process.env.NEXT_PUBLIC_EBAY_AUTO_POST === "true"
+    ? { testIgnore: "free-selling.spec.ts" }
+    : { testMatch: "free-selling.spec.ts" }),
   fullyParallel: false,
   workers: 1,
   timeout: 30000,

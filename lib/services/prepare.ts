@@ -1,3 +1,4 @@
+import { AUTO_POST } from "@/lib/selling-mode";
 import { applyListingDefaults } from "@/lib/listing-defaults";
 import { categoryMatches, expectedDepartment } from "@/lib/category-selection";
 import { NextRequest, NextResponse } from "next/server";
@@ -52,13 +53,21 @@ export async function prepareListing(body: any, sealedConnection?: string) {
               "Could not resolve a category matching this department. Review the department/category and enter the correct leaf category ID.",
             );
           const token = await accessTokenFromCookie(sealedConnection);
-          const [meta, ids] = await Promise.all([
+          const [meta, accepted] = await Promise.all([
             categoryAspects(id),
             acceptedConditionIds(id, token ?? undefined),
           ]);
+          // Without a connected seller eBay may withhold the condition list; the
+          // seller picks the final condition on eBay, so offer the basic ones.
+          const ids =
+            accepted.size || AUTO_POST
+              ? accepted
+              : new Set([1000, 1500, 3000, 7000]);
           if (!meta.length || !ids.size)
             throw new Error(
-              "Category specifics or conditions could not be loaded. Connect eBay and retry.",
+              AUTO_POST
+                ? "Category specifics or conditions could not be loaded. Connect eBay and retry."
+                : "eBay could not load this category's details. Wait a minute and try again.",
             );
           const departmentMeta = meta.find((a) => a.name === "Department");
           const expected = expectedDepartment(listing);

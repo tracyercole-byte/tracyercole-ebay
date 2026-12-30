@@ -8,6 +8,7 @@ import {
   loadAccountOptions,
   clearAccountOptions,
 } from "@/lib/account-options-client";
+import { AUTO_POST } from "@/lib/selling-mode";
 import { applyShippingDefaults } from "@/lib/shipping-defaults";
 import type { AccountOptions } from "@/lib/ebay/publish";
 import type { QueueProgress } from "@/lib/batch-queue";
@@ -66,6 +67,7 @@ export function ListingsView(props: ListingsViewProps) {
   const latest = useRef(props);
   latest.current = props;
   useEffect(() => {
+    if (!AUTO_POST) return;
     let active = true;
     const load = async () => {
       setOptions(undefined);
@@ -162,7 +164,7 @@ export function ListingsView(props: ListingsViewProps) {
         <h3 id="listings-heading">Your listings</h3>
         <span className="badge">
           {done}/{groups.length} drafts written · {ready.length} ready ·{" "}
-          {posted} posted
+          {posted} {AUTO_POST ? "posted" : "on eBay"}
         </span>
       </div>
       <div className="batch-toolbar">
@@ -181,8 +183,12 @@ export function ListingsView(props: ListingsViewProps) {
           >
             <option value="all">All items</option>
             <option value="attention">Needs attention</option>
-            <option value="ready">Ready to post</option>
-            <option value="posted">Posted</option>
+            <option value="ready">
+              {AUTO_POST ? "Ready to post" : "Ready for eBay"}
+            </option>
+            <option value="posted">
+              {AUTO_POST ? "Posted" : "Saved on eBay"}
+            </option>
           </select>
         </label>
         {remaining > 0 && (
@@ -263,37 +269,41 @@ export function ListingsView(props: ListingsViewProps) {
             Clear selection
           </button>
           <span>{chosen.length} selected</span>
-          <label>
-            Postage for selected{" "}
-            <select
-              aria-label="Postage for selected"
-              value={bulkShipping}
-              onChange={(e) => setBulkShipping(e.target.value)}
-            >
-              <option value="">Choose policy</option>
-              {options?.fulfillment.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            disabled={!chosen.length || !bulkShipping || active}
-            onClick={() => {
-              for (const g of chosen)
-                onGroupEdit(g.id, {
-                  shipping: {
-                    ...g.shipping,
-                    fulfillmentPolicyId: bulkShipping,
-                  },
-                });
-              setBulkNotice(`Postage updated for ${chosen.length} items.`);
-            }}
-          >
-            Apply postage
-          </button>
+          {AUTO_POST && (
+            <>
+              <label>
+                Postage for selected{" "}
+                <select
+                  aria-label="Postage for selected"
+                  value={bulkShipping}
+                  onChange={(e) => setBulkShipping(e.target.value)}
+                >
+                  <option value="">Choose policy</option>
+                  {options?.fulfillment.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                disabled={!chosen.length || !bulkShipping || active}
+                onClick={() => {
+                  for (const g of chosen)
+                    onGroupEdit(g.id, {
+                      shipping: {
+                        ...g.shipping,
+                        fulfillmentPolicyId: bulkShipping,
+                      },
+                    });
+                  setBulkNotice(`Postage updated for ${chosen.length} items.`);
+                }}
+              >
+                Apply postage
+              </button>
+            </>
+          )}
           <label>
             Condition for selected{" "}
             <select
@@ -365,7 +375,7 @@ export function ListingsView(props: ListingsViewProps) {
               <col className="col-size" />
               <col className="col-condition" />
               <col className="col-price" />
-              <col className="col-shipping" />
+              {AUTO_POST && <col className="col-shipping" />}
               <col className="col-status" />
             </colgroup>
             <thead>
@@ -375,7 +385,7 @@ export function ListingsView(props: ListingsViewProps) {
                 <th>Size</th>
                 <th>Condition</th>
                 <th>Price</th>
-                <th>Postage</th>
+                {AUTO_POST && <th>Postage</th>}
                 <th>Status / details</th>
               </tr>
             </thead>
@@ -435,6 +445,11 @@ export function ListingsView(props: ListingsViewProps) {
                           }
                         />
                         <small>{l?.item_specifics?.["Size Type"]}</small>
+                        {l?.item_specifics?.["AU Shoe Size"] && (
+                          <small>
+                            eBay: AU {l.item_specifics["AU Shoe Size"]}
+                          </small>
+                        )}
                         {l?.item_specifics?.["US Shoe Size"] && (
                           <small>
                             eBay: US {l.item_specifics["US Shoe Size"]}
@@ -477,32 +492,36 @@ export function ListingsView(props: ListingsViewProps) {
                             : "Unverified estimate"}
                         </small>
                       </td>
-                      <td>
-                        <select
-                          aria-label={`Postage ${g.sku}`}
-                          value={g.shipping?.fulfillmentPolicyId ?? ""}
-                          disabled={locked || !options}
-                          onChange={(e) =>
-                            onGroupEdit(g.id, {
-                              shipping: {
-                                ...g.shipping,
-                                fulfillmentPolicyId: e.target.value,
-                              },
-                            })
-                          }
-                        >
-                          <option value="">Choose</option>
-                          {options?.fulfillment.map((o) => (
-                            <option key={o.id} value={o.id}>
-                              {o.name}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
+                      {AUTO_POST && (
+                        <td>
+                          <select
+                            aria-label={`Postage ${g.sku}`}
+                            value={g.shipping?.fulfillmentPolicyId ?? ""}
+                            disabled={locked || !options}
+                            onChange={(e) =>
+                              onGroupEdit(g.id, {
+                                shipping: {
+                                  ...g.shipping,
+                                  fulfillmentPolicyId: e.target.value,
+                                },
+                              })
+                            }
+                          >
+                            <option value="">Choose</option>
+                            {options?.fulfillment.map((o) => (
+                              <option key={o.id} value={o.id}>
+                                {o.name}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      )}
                       <td>
                         <strong>
                           {g.postStatus === "posted"
-                            ? "Posted to eBay"
+                            ? AUTO_POST
+                              ? "Posted to eBay"
+                              : "Saved on eBay"
                             : g.postStatus === "posting"
                               ? "Posting…"
                               : g.status === "writing"
@@ -530,7 +549,9 @@ export function ListingsView(props: ListingsViewProps) {
                         >
                           {expanded === g.id
                             ? "Close details"
-                            : "Review details"}
+                            : AUTO_POST
+                              ? "Review details"
+                              : "Review and copy to eBay"}
                         </button>
                       </td>
                     </tr>
@@ -603,9 +624,8 @@ export function ListingsView(props: ListingsViewProps) {
         </button>
       </div>
       <p className="footnote">
-        Ready means required fields are filled. Review accuracy before posting.
-        Your usual defaults are applied automatically; change them for
-        exceptions.
+        Ready means required fields are filled. Check each listing is accurate
+        before it goes on eBay.
       </p>
     </section>
   );

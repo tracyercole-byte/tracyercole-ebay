@@ -4,6 +4,7 @@ import type { ItemGroup, Photo } from "@/lib/types";
 import type { AccountOptions } from "@/lib/ebay/publish";
 import { applyShippingDefaults } from "@/lib/shipping-defaults";
 import { AU_POSTCODE_RE } from "@/lib/region";
+import { AUTO_POST } from "@/lib/selling-mode";
 import { requestText } from "@/lib/text-dialog";
 import { loadAccountOptions } from "@/lib/account-options-client";
 import { apiPost } from "@/lib/api-client";
@@ -23,7 +24,7 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
   latest.current = g;
   const defaultsRequested = useRef(false);
   useEffect(() => {
-    if (g.listing && !defaultsRequested.current) {
+    if (AUTO_POST && g.listing && !defaultsRequested.current) {
       defaultsRequested.current = true;
       void loadOptions();
     }
@@ -270,7 +271,8 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
       </label>
       <details open>
         <summary>
-          Editable item specifics — AI estimates are marked; check them before posting
+          Editable item specifics — AI estimates are marked; check them before
+          posting
         </summary>
         {(missingRequired.length > 0 || missingRecommended.length > 0) && (
           <p className="specifics-missing-summary">
@@ -414,121 +416,124 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
           ) : null;
         })}
       </details>
-      <details open>
-        <summary>Postage and returns</summary>
-        <p className="note">
-          Choose the eBay Australia postage policy for this item. Postage cost,
-          carrier and handling time come from the policy you set up on eBay.
-        </p>
-        <p className="note">
-          If you only have one policy of a kind, it is selected automatically.
-          You can change any selection for this item.
-        </p>
-        {options && options.returns.length === 0 && (
-          <p className="note-error">
-            No returns-accepted policy was found. Check your eBay return policy,
-            then reload policies here.
-          </p>
-        )}
-        <button type="button" onClick={() => void loadOptions(true)}>
-          Load my eBay policies and locations
-        </button>
-        {(
-          [
-            ["fulfillment", "fulfillmentPolicyId", "Postage policy"],
-            ["payment", "paymentPolicyId", "Payment policy"],
-            ["returns", "returnPolicyId", "Return policy"],
-            ["locations", "locationKey", "Posting from"],
-          ] as const
-        ).map(([kind, key, label]) => (
-          <label key={key}>
-            {label}
-            <select
-              aria-label={label}
-              value={g.shipping?.[key] ?? ""}
-              onChange={(e) =>
-                onGroupEdit(g.id, {
-                  shipping: { ...g.shipping, [key]: e.target.value },
-                })
-              }
-            >
-              <option value="">Select…</option>
-              {!options && g.shipping?.[key] && (
-                <option value={g.shipping[key]}>
-                  {g.shipping[key]} (saved)
-                </option>
-              )}
-              {options?.[kind].map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ))}
-        <details>
-          <summary>Package weight and dimensions (optional)</summary>
+      {AUTO_POST && (
+        <details open>
+          <summary>Postage and returns</summary>
           <p className="note">
-            Leave blank for flat-rate postage. No package measurements will
-            be sent unless you enter them.
+            Choose the eBay Australia postage policy for this item. Postage
+            cost, carrier and handling time come from the policy you set up on
+            eBay.
           </p>
+          <p className="note">
+            If you only have one policy of a kind, it is selected automatically.
+            You can change any selection for this item.
+          </p>
+          {options && options.returns.length === 0 && (
+            <p className="note-error">
+              No returns-accepted policy was found. Check your eBay return
+              policy, then reload policies here.
+            </p>
+          )}
+          <button type="button" onClick={() => void loadOptions(true)}>
+            Load my eBay policies and locations
+          </button>
           {(
             [
-              ["weightG", "Packed weight (g)"],
-              ["lengthCm", "Length (cm)"],
-              ["widthCm", "Width (cm)"],
-              ["heightCm", "Height (cm)"],
+              ["fulfillment", "fulfillmentPolicyId", "Postage policy"],
+              ["payment", "paymentPolicyId", "Payment policy"],
+              ["returns", "returnPolicyId", "Return policy"],
+              ["locations", "locationKey", "Posting from"],
             ] as const
-          ).map(([key, label]) => (
+          ).map(([kind, key, label]) => (
             <label key={key}>
               {label}
-              <input
+              <select
                 aria-label={label}
-                type="number"
-                min="0.01"
-                step="0.01"
                 value={g.shipping?.[key] ?? ""}
                 onChange={(e) =>
                   onGroupEdit(g.id, {
-                    shipping: {
-                      ...g.shipping,
-                      [key]:
-                        e.target.value === ""
-                          ? undefined
-                          : Number(e.target.value),
-                    },
+                    shipping: { ...g.shipping, [key]: e.target.value },
                   })
                 }
-              />
+              >
+                <option value="">Select…</option>
+                {!options && g.shipping?.[key] && (
+                  <option value={g.shipping[key]}>
+                    {g.shipping[key]} (saved)
+                  </option>
+                )}
+                {options?.[kind].map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+              </select>
             </label>
           ))}
-        </details>
-        {!options?.locations.length && options && (
-          <div>
-            <p>
-              eBay needs to know where you post from. Enter your postcode to
-              save a location on your eBay account. You only do this once.
+          <details>
+            <summary>Package weight and dimensions (optional)</summary>
+            <p className="note">
+              Leave blank for flat-rate postage. No package measurements will be
+              sent unless you enter them.
             </p>
-            <label>
-              Postcode
-              <input
-                aria-label="Postcode"
-                inputMode="numeric"
-                maxLength={4}
-                value={postcode}
-                onChange={(e) => setPostcode(e.target.value)}
-              />
-            </label>
-            <button
-              type="button"
-              disabled={!AU_POSTCODE_RE.test(postcode)}
-              onClick={() => void createLocation()}
-            >
-              Save posting location
-            </button>
-          </div>
-        )}
-      </details>
+            {(
+              [
+                ["weightG", "Packed weight (g)"],
+                ["lengthCm", "Length (cm)"],
+                ["widthCm", "Width (cm)"],
+                ["heightCm", "Height (cm)"],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  aria-label={label}
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  value={g.shipping?.[key] ?? ""}
+                  onChange={(e) =>
+                    onGroupEdit(g.id, {
+                      shipping: {
+                        ...g.shipping,
+                        [key]:
+                          e.target.value === ""
+                            ? undefined
+                            : Number(e.target.value),
+                      },
+                    })
+                  }
+                />
+              </label>
+            ))}
+          </details>
+          {!options?.locations.length && options && (
+            <div>
+              <p>
+                eBay needs to know where you post from. Enter your postcode to
+                save a location on your eBay account. You only do this once.
+              </p>
+              <label>
+                Postcode
+                <input
+                  aria-label="Postcode"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={postcode}
+                  onChange={(e) => setPostcode(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!AU_POSTCODE_RE.test(postcode)}
+                onClick={() => void createLocation()}
+              >
+                Save posting location
+              </button>
+            </div>
+          )}
+        </details>
+      )}
       <button type="button" onClick={research}>
         Refresh comparable asking prices
       </button>
@@ -567,7 +572,9 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
           input tokens ·{" "}
           {g.usage.reduce((n, u) => n + u.output, 0).toLocaleString()} output ·
           estimated US$
-          {g.usage.reduce((n, u) => n + (u.estimatedUsd ?? 0), 0).toFixed(4)}{" "}
+          {g.usage
+            .reduce((n, u) => n + (u.estimatedUsd ?? 0), 0)
+            .toFixed(4)}{" "}
           (recorded calls; bulk sorting separate).
         </p>
       )}

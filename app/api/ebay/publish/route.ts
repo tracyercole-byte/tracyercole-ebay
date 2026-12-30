@@ -1,3 +1,4 @@
+import { AUTO_POST } from "@/lib/selling-mode";
 import { withDeadline } from "@/lib/network";
 import { validationMessage } from "@/lib/validation";
 import { NextRequest, NextResponse } from "next/server";
@@ -15,6 +16,11 @@ async function handle(req: NextRequest) {
   // Check access + rate limit BEFORE parsing the (potentially large) body.
   const denied = guardApiRequest(req);
   if (denied) return denied;
+  if (!AUTO_POST)
+    return NextResponse.json(
+      { success: false, error: "Posting from the app is turned off." },
+      { status: 403 },
+    );
 
   let body: PublishInput;
   try {

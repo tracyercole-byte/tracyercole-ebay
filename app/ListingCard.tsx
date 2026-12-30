@@ -3,7 +3,10 @@
 import { itemUrl } from "@/lib/region";
 import { DraftControls } from "./DraftControls";
 import { draftIssues } from "@/lib/client-review";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { CopyButton } from "./CopyButton";
+import { ManualListing } from "./ManualListing";
+import { AUTO_POST } from "@/lib/selling-mode";
 import { SIZE_REQUIRED_CATEGORIES } from "@/lib/categories";
 import type { ItemGroup, ListingResult, Photo } from "@/lib/types";
 
@@ -30,31 +33,6 @@ function formatPrice(value: ListingResult["suggested_price"]): string {
 function priceToInput(value: ListingResult["suggested_price"]): string {
   const n = typeof value === "string" ? parseFloat(value) : value;
   return n === undefined || Number.isNaN(n) ? "" : String(n);
-}
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const t = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(t);
-  }, [copied]);
-  return (
-    <button
-      type="button"
-      className="btn-ghost"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          setCopied(true);
-        } catch {
-          /* clipboard blocked */
-        }
-      }}
-    >
-      {copied ? "✓ Copied" : `📋 Copy ${label}`}
-    </button>
-  );
 }
 
 interface ListingCardProps {
@@ -340,7 +318,7 @@ export function ListingCard({
             onGroupEdit={onGroupEdit}
           />
           {/* eBay posting */}
-          {group.postStatus === "posted" ? (
+          {!AUTO_POST ? null : group.postStatus === "posted" ? (
             <>
               <p className="post-result ok">
                 ✅ Posted to eBay
@@ -394,6 +372,14 @@ export function ListingCard({
             </p>
           )}
         </fieldset>
+      )}
+      {/* Outside the fieldset so Undo works once the draft is locked. */}
+      {!AUTO_POST && open && listing && group.status === "done" && (
+        <ManualListing
+          group={group}
+          photoById={photoById}
+          onGroupEdit={onGroupEdit}
+        />
       )}
     </article>
   );

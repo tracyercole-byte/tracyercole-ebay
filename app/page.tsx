@@ -30,6 +30,7 @@ import { resizeImage } from "@/lib/resize";
 import { syncShoeSizeSpecifics } from "@/lib/ebay/shoe-size";
 import { buildSku } from "@/lib/sku";
 import { chunkImagesForUpload } from "@/lib/uploadBatches";
+import { AUTO_POST } from "@/lib/selling-mode";
 import { EbayConnect } from "./EbayConnect";
 import { ModelSelector } from "./ModelSelector";
 import { ReviewBoard } from "./ReviewBoard";
@@ -251,6 +252,7 @@ export default function Home() {
 
   // Keep eBay connection status in sync (also after the connect bar updates).
   useEffect(() => {
+    if (!AUTO_POST) return;
     const check = () =>
       fetch("/api/ebay/status", { cache: "no-store" })
         .then((r) => r.json())
@@ -325,7 +327,7 @@ export default function Home() {
     try {
       // Continue bin lettering after any SKUs already on eBay for this bin.
       let skuOffset = 0;
-      if (binPrefix.trim()) {
+      if (AUTO_POST && binPrefix.trim()) {
         try {
           const r = await apiPost("/api/ebay/next-sku", {
             prefix: binPrefix.trim(),
@@ -919,7 +921,7 @@ export default function Home() {
       (g) => g.listing && g.postStatus !== "posted",
     ).length;
     const warning = unposted
-      ? `${unposted} written listing${unposted === 1 ? " has" : "s have"} not been posted to eBay and will be deleted.\n\n`
+      ? `${unposted} written listing${unposted === 1 ? " has" : "s have"} not been ${AUTO_POST ? "posted to" : "saved on"} eBay and will be deleted.\n\n`
       : "";
     if (
       !window.confirm(
@@ -987,7 +989,7 @@ export default function Home() {
         </div>
       </header>
 
-      <EbayConnect />
+      {AUTO_POST && <EbayConnect />}
 
       {step === "upload" && (
         <>
@@ -1033,9 +1035,8 @@ export default function Home() {
                 {binPrefix
                   ? `${binPrefix.trim()}-A, ${binPrefix.trim()}-B`
                   : "A, B, C"}
-                … with a unique suffix to prevent collisions across devices. If
-                this bin already has listings on eBay, lettering continues where
-                it left off. You can edit any SKU after sorting.
+                … with a unique suffix to prevent collisions across devices.
+                You can edit any SKU after sorting.
               </span>
             </div>
 
@@ -1198,7 +1199,8 @@ export default function Home() {
             if (
               current &&
               !inFlight.current.has(id) &&
-              current.postStatus !== "posted"
+              (current.postStatus !== "posted" ||
+                (!AUTO_POST && patch.postStatus === "idle"))
             )
               editGroup(id, patch);
           }}

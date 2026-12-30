@@ -1,5 +1,6 @@
 import type { ItemGroup } from "./types";
 import { shippingSchema, skuSchema } from "./validation";
+import { AUTO_POST } from "./selling-mode";
 import { validateAspects } from "./ebay/draft";
 export function draftIssues(g: ItemGroup): string[] {
   const l = g.listing;
@@ -17,9 +18,9 @@ export function draftIssues(g: ItemGroup): string[] {
   if (
     !g.preparation ||
     g.preparation.categoryId !== l.category_id ||
-    g.preparation.expiresAt < Date.now()
+    (AUTO_POST && g.preparation.expiresAt < Date.now())
   )
-    issues.push("Prepare this category before publishing.");
+    issues.push("Prepare this category first.");
   else {
     if (!g.preparation.conditions.some((c) => c.value === l.ebay_condition))
       issues.push("Choose an eBay condition.");
@@ -34,7 +35,7 @@ export function draftIssues(g: ItemGroup): string[] {
       ),
     );
   }
-  if (!shippingSchema.safeParse(g.shipping).success)
+  if (AUTO_POST && !shippingSchema.safeParse(g.shipping).success)
     issues.push(
       "Choose policies and where you post from. Package measurements are optional; if supplied, enter valid values and all three dimensions.",
     );
