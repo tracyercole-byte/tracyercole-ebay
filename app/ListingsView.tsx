@@ -264,9 +264,9 @@ export function ListingsView(props: ListingsViewProps) {
           </button>
           <span>{chosen.length} selected</span>
           <label>
-            Shipping for selected{" "}
+            Postage for selected{" "}
             <select
-              aria-label="Shipping for selected"
+              aria-label="Postage for selected"
               value={bulkShipping}
               onChange={(e) => setBulkShipping(e.target.value)}
             >
@@ -289,10 +289,10 @@ export function ListingsView(props: ListingsViewProps) {
                     fulfillmentPolicyId: bulkShipping,
                   },
                 });
-              setBulkNotice(`Shipping updated for ${chosen.length} items.`);
+              setBulkNotice(`Postage updated for ${chosen.length} items.`);
             }}
           >
-            Apply shipping
+            Apply postage
           </button>
           <label>
             Condition for selected{" "}
@@ -375,7 +375,7 @@ export function ListingsView(props: ListingsViewProps) {
                 <th>Size</th>
                 <th>Condition</th>
                 <th>Price</th>
-                <th>Shipping</th>
+                <th>Postage</th>
                 <th>Status / details</th>
               </tr>
             </thead>
@@ -479,7 +479,7 @@ export function ListingsView(props: ListingsViewProps) {
                       </td>
                       <td>
                         <select
-                          aria-label={`Shipping ${g.sku}`}
+                          aria-label={`Postage ${g.sku}`}
                           value={g.shipping?.fulfillmentPolicyId ?? ""}
                           disabled={locked || !options}
                           onChange={(e) =>

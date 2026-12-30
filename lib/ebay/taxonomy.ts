@@ -1,3 +1,4 @@
+import { EBAY_LOCALE } from "@/lib/region";
 import { boundedFetch } from "@/lib/network";
 // eBay Taxonomy API: resolve the correct LEAF category and its REQUIRED item
 // specifics (aspects) with valid values — instead of guessing from a static map.
@@ -93,7 +94,7 @@ async function taxGet(path: string): Promise<any | null> {
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
-        "Accept-Language": "en-US",
+        "Accept-Language": EBAY_LOCALE,
       },
     },
   );
@@ -240,7 +241,7 @@ export async function acceptedConditionIds(
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: "application/json",
-        "Accept-Language": "en-US",
+        "Accept-Language": EBAY_LOCALE,
       },
     });
     if (!resp.ok) {

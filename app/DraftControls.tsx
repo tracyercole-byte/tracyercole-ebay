@@ -3,6 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import type { ItemGroup, Photo } from "@/lib/types";
 import type { AccountOptions } from "@/lib/ebay/publish";
 import { applyShippingDefaults } from "@/lib/shipping-defaults";
+import { AU_POSTCODE_RE } from "@/lib/region";
 import { requestText } from "@/lib/text-dialog";
 import { loadAccountOptions } from "@/lib/account-options-client";
 import { apiPost } from "@/lib/api-client";
@@ -17,6 +18,7 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
   const [busy, setBusy] = useState(false);
   const [options, setOptions] = useState<AccountOptions>();
   const [error, setError] = useState("");
+  const [postcode, setPostcode] = useState("");
   const latest = useRef(g);
   latest.current = g;
   const defaultsRequested = useRef(false);
@@ -119,6 +121,20 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
       const shipping = applyShippingDefaults(current.shipping ?? {}, options);
       if (JSON.stringify(shipping) !== JSON.stringify(current.shipping ?? {}))
         onGroupEdit(g.id, { shipping });
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function createLocation() {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await apiPost("/api/ebay/location", { postcode });
+      const d = await r.json();
+      if (!d.ok) throw new Error(d.error);
+      await loadOptions(true);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -399,18 +415,14 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
         })}
       </details>
       <details open>
-        <summary>Shipping and returns</summary>
+        <summary>Postage and returns</summary>
         <p className="note">
-          USPS Ground Advantage · flat buyer charge · 2 business days handling.
-          Usually $7.95 for tees, shirts, blouses, lightweight pants, sandals
-          and light shoes without boxes; $9.95 for heavier shoes, sweaters,
-          jackets and jeans. Select the existing eBay policy you want for this
-          item.
+          Choose the eBay Australia postage policy for this item. Postage cost,
+          carrier and handling time come from the policy you set up on eBay.
         </p>
         <p className="note">
-          Your usual $7.95 shipping, Managed Payments, returns-accepted policy
-          and shipping origin are selected automatically when available. Change
-          any selection for this item.
+          If you only have one policy of a kind, it is selected automatically.
+          You can change any selection for this item.
         </p>
         {options && options.returns.length === 0 && (
           <p className="note-error">
@@ -423,10 +435,10 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
         </button>
         {(
           [
-            ["fulfillment", "fulfillmentPolicyId", "Shipping policy"],
+            ["fulfillment", "fulfillmentPolicyId", "Postage policy"],
             ["payment", "paymentPolicyId", "Payment policy"],
             ["returns", "returnPolicyId", "Return policy"],
-            ["locations", "locationKey", "Shipping origin"],
+            ["locations", "locationKey", "Posting from"],
           ] as const
         ).map(([kind, key, label]) => (
           <label key={key}>
@@ -457,15 +469,15 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
         <details>
           <summary>Package weight and dimensions (optional)</summary>
           <p className="note">
-            Leave blank for your flat-fee shipping. No package measurements will
+            Leave blank for flat-rate postage. No package measurements will
             be sent unless you enter them.
           </p>
           {(
             [
-              ["weightOz", "Packed weight (oz)"],
-              ["lengthIn", "Length (in)"],
-              ["widthIn", "Width (in)"],
-              ["heightIn", "Height (in)"],
+              ["weightG", "Packed weight (g)"],
+              ["lengthCm", "Length (cm)"],
+              ["widthCm", "Width (cm)"],
+              ["heightCm", "Height (cm)"],
             ] as const
           ).map(([key, label]) => (
             <label key={key}>
@@ -492,10 +504,29 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
           ))}
         </details>
         {!options?.locations.length && options && (
-          <p>
-            Create an inventory location with your real address in eBay before
-            publishing.
-          </p>
+          <div>
+            <p>
+              eBay needs to know where you post from. Enter your postcode to
+              save a location on your eBay account. You only do this once.
+            </p>
+            <label>
+              Postcode
+              <input
+                aria-label="Postcode"
+                inputMode="numeric"
+                maxLength={4}
+                value={postcode}
+                onChange={(e) => setPostcode(e.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              disabled={!AU_POSTCODE_RE.test(postcode)}
+              onClick={() => void createLocation()}
+            >
+              Save posting location
+            </button>
+          </div>
         )}
       </details>
       <button type="button" onClick={research}>
@@ -521,8 +552,8 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
               </a>{" "}
               — ${s.price.toFixed(2)} +{" "}
               {s.shipping === undefined
-                ? "unknown shipping"
-                : `$${s.shipping.toFixed(2)} shipping`}
+                ? "unknown postage"
+                : `$${s.shipping.toFixed(2)} postage`}
             </p>
           ))}
         </details>
@@ -535,7 +566,7 @@ export function DraftControls({ group: g, photoById, onGroupEdit }: Props) {
             .toLocaleString()}{" "}
           input tokens ·{" "}
           {g.usage.reduce((n, u) => n + u.output, 0).toLocaleString()} output ·
-          estimated $
+          estimated US$
           {g.usage.reduce((n, u) => n + (u.estimatedUsd ?? 0), 0).toFixed(4)}{" "}
           (recorded calls; bulk sorting separate).
         </p>

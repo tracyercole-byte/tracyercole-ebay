@@ -24,7 +24,7 @@ describe("buildCompQuery", () => {
 describe("filterComps", () => {
   const item = (title: string, price: number, conditionId?: string) => ({
     title,
-    price: { value: String(price), currency: "USD" },
+    price: { value: String(price), currency: "AUD" },
     conditionId,
   });
 

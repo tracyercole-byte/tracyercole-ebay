@@ -1,5 +1,6 @@
 "use client";
 
+import { itemUrl } from "@/lib/region";
 import { DraftControls } from "./DraftControls";
 import { draftIssues } from "@/lib/client-review";
 import { useEffect, useMemo, useState } from "react";
@@ -348,7 +349,7 @@ export function ListingCard({
                     {" "}
                     ·{" "}
                     <a
-                      href={`https://www.ebay.com/itm/${group.listingId}`}
+                      href={itemUrl(group.listingId)}
                       target="_blank"
                       rel="noopener noreferrer"
                     >

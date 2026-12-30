@@ -1,3 +1,4 @@
+import { EBAY_LOCALE } from "@/lib/region";
 import { withDeadline } from "@/lib/network";
 import { boundedFetch } from "@/lib/network";
 import { NextRequest, NextResponse } from "next/server";
@@ -55,7 +56,7 @@ async function handle(req: NextRequest) {
           headers: {
             Authorization: `Bearer ${accessToken}`,
             Accept: "application/json",
-            "Accept-Language": "en-US",
+            "Accept-Language": EBAY_LOCALE,
           },
         },
       );

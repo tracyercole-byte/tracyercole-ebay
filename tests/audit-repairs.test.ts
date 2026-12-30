@@ -159,10 +159,10 @@ function input(): PublishInput {
       paymentPolicyId: "pay",
       returnPolicyId: "ret",
       locationKey: "home",
-      weightOz: 24,
-      lengthIn: 10,
-      widthIn: 8,
-      heightIn: 6,
+      weightG: 24,
+      lengthCm: 10,
+      widthCm: 8,
+      heightCm: 6,
     },
     review: {
       categoryId: "625",
@@ -347,21 +347,21 @@ it("excludes near-identical models and includes known shipping in the comp media
               {
                 itemId: "r5",
                 title: "Canon R5 camera",
-                itemWebUrl: "https://www.ebay.com/itm/1",
-                price: { value: "100", currency: "USD" },
+                itemWebUrl: "https://www.ebay.com.au/itm/1",
+                price: { value: "100", currency: "AUD" },
                 conditionId: "3000",
                 shippingOptions: [
-                  { shippingCost: { value: "10", currency: "USD" } },
+                  { shippingCost: { value: "10", currency: "AUD" } },
                 ],
               },
               {
                 itemId: "r50",
                 title: "Canon R50 camera",
-                itemWebUrl: "https://www.ebay.com/itm/2",
-                price: { value: "800", currency: "USD" },
+                itemWebUrl: "https://www.ebay.com.au/itm/2",
+                price: { value: "800", currency: "AUD" },
                 conditionId: "3000",
                 shippingOptions: [
-                  { shippingCost: { value: "0", currency: "USD" } },
+                  { shippingCost: { value: "0", currency: "AUD" } },
                 ],
               },
             ],
@@ -395,10 +395,10 @@ it("publishes without invented package data when optional measurements are blank
   const api = fakeEbay();
   vi.stubGlobal("fetch", api.fetch);
   const i = input();
-  delete i.shipping!.weightOz;
-  delete i.shipping!.lengthIn;
-  delete i.shipping!.widthIn;
-  delete i.shipping!.heightIn;
+  delete i.shipping!.weightG;
+  delete i.shipping!.lengthCm;
+  delete i.shipping!.widthCm;
+  delete i.shipping!.heightCm;
   await publishListing("token", i);
   const inventory = api.writes.find((w) => w.url.includes("/inventory_item/"));
   expect(inventory).toBeDefined();

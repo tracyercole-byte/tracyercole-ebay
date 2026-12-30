@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { reconcileAspects } from "@/lib/ebay/publish";
-import { parseUsShoeSize, syncShoeSizeSpecifics } from "@/lib/ebay/shoe-size";
+import { parseShoeSize, syncShoeSizeSpecifics } from "@/lib/ebay/shoe-size";
 import type { AspectMeta } from "@/lib/ebay/taxonomy";
 
 const sel = (name: string, values: string[]): AspectMeta =>
@@ -62,8 +62,8 @@ it("converts a UK-only size, and prefers a printed US size over any conversion",
 });
 
 it("does not convert when the department is unknown", () => {
-  expect(parseUsShoeSize("EU 40", "")).toBeNull();
-  expect(parseUsShoeSize("EU 40", "men")).toEqual({ size: "7", width: "" });
+  expect(parseShoeSize("EU 40", "", "us")).toBeNull();
+  expect(parseShoeSize("EU 40", "men", "us")).toEqual({ size: "7", width: "" });
 });
 
 it("updates US Shoe Size and Shoe Width when the seller edits the size", () => {
@@ -77,10 +77,34 @@ it("updates US Shoe Size and Shoe Width when the seller edits the size", () => {
     "Shoe Width": "Wide",
     Brand: "Nike",
   });
-  expect(syncShoeSizeSpecifics({ ...listing, size: "10.5 D" }, meta)).toMatchObject({
+  expect(syncShoeSizeSpecifics({ ...listing, size: "US 10.5 D" }, meta)).toMatchObject({
     "US Shoe Size": "10.5",
     "Shoe Width": "Medium",
   });
   // Unreadable sizes leave the existing specifics alone.
   expect(syncShoeSizeSpecifics({ ...listing, size: "see photos" }, meta)).toBe(listing.item_specifics);
+});
+
+const au = [sel("AU Shoe Size", SIZES), sel("US Shoe Size", SIZES)];
+const runAu = (size: string, category: string, m = au) => {
+  const aspects: Record<string, string[]> = { Size: [size] };
+  reconcileAspects(aspects, m, { title: "", description: "", size, category } as any, category);
+  return aspects;
+};
+it("fills AU Shoe Size: men follow UK, women follow US", () => {
+  expect(runAu("US 10 D", "mens_shoes")).toMatchObject({ "AU Shoe Size": ["9"], "US Shoe Size": ["10"] });
+  expect(runAu("UK 9 / EU 44", "mens_shoes")["AU Shoe Size"]).toEqual(["9"]);
+  expect(runAu("US 8", "womens_shoes")["AU Shoe Size"]).toEqual(["8"]);
+  expect(runAu("UK 6", "womens_shoes")["AU Shoe Size"]).toEqual(["8"]);
+  expect(runAu("AU 9 / US 10", "mens_shoes")).toMatchObject({ "AU Shoe Size": ["9"], "US Shoe Size": ["10"] });
+  expect(runAu("US Men 4.5 / Women 6", "womens_shoes")["AU Shoe Size"]).toEqual(["6"]);
+});
+it("does not guess a US size from an unlabelled men's size", () => {
+  const a = runAu("9", "mens_shoes");
+  expect(a["AU Shoe Size"]).toEqual(["9"]);
+  expect(a["US Shoe Size"]).toBeUndefined();
+});
+it("converts for shoe categories that only have a plain Size", () => {
+  const plain = [{ ...sel("Size", SIZES), mode: "FREE_TEXT" } as AspectMeta];
+  expect(runAu("US 10", "mens_shoes", plain).Size).toEqual(["9"]);
 });

@@ -18,7 +18,7 @@ async function seed(page: Page, count: number, unfinished = false) {
           fulfillment: [
             {
               id: "usual",
-              name: "USPS Ground Advantage ($7.95), 2 day handling",
+              name: "AusPost Parcel",
             },
             { id: "heavy", name: "$9.95" },
           ],
@@ -27,7 +27,7 @@ async function seed(page: Page, count: number, unfinished = false) {
             { id: "ret", name: "Returns Accepted,Seller,30 Days,Money Back#1" },
           ],
           locations: [
-            { id: "home", name: "Hustle at Home Mom HQ · 84095 · US" },
+            { id: "home", name: "Home · 7000 · AU" },
           ],
         },
       },
@@ -48,6 +48,7 @@ async function seed(page: Page, count: number, unfinished = false) {
       const groups = Array.from({ length: count }, (_, i) => ({
         id: `g${i}`,
         sku: `BATCH-${i}`,
+        shipping: { fulfillmentPolicyId: "usual" },
         name: `Item ${i}`,
         photoIds: photos.slice(i * 5, i * 5 + 5).map((p) => p.id),
         status: unfinished ? "idle" : "done",
@@ -127,13 +128,13 @@ for (const count of [10, 25, 100])
       .fill("Reviewed first item");
     await page.getByLabel("Select BATCH-0", { exact: true }).check();
     await page
-      .getByLabel("Shipping for selected", { exact: true })
+      .getByLabel("Postage for selected", { exact: true })
       .selectOption("heavy");
     await page
-      .getByRole("button", { name: "Apply shipping", exact: true })
+      .getByRole("button", { name: "Apply postage", exact: true })
       .click();
     await expect(
-      page.getByLabel("Shipping BATCH-0", { exact: true }),
+      page.getByLabel("Postage BATCH-0", { exact: true }),
     ).toHaveValue("heavy");
     await expect(page.getByRole("status")).toContainText(
       "Saved on this device",
@@ -143,7 +144,7 @@ for (const count of [10, 25, 100])
       "Reviewed first item",
     );
     await expect(
-      page.getByLabel("Shipping BATCH-0", { exact: true }),
+      page.getByLabel("Postage BATCH-0", { exact: true }),
     ).toHaveValue("heavy");
     const skus: string[] = [];
     let active = 0,

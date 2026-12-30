@@ -1,3 +1,4 @@
+import { EBAY_LOCALE, EBAY_COUNTRY } from "@/lib/region";
 import { parseListing, shippingSchema, skuSchema } from "@/lib/validation";
 import { verifyReview } from "@/lib/review";
 import { validateAspects } from "./draft";
@@ -233,7 +234,7 @@ async function ebayRequest(
       Accept: "application/json",
       // Node's fetch defaults Accept-Language to "*", which eBay rejects
       // (error 25709). Pin it to a valid locale.
-      "Accept-Language": "en-US",
+      "Accept-Language": EBAY_LOCALE,
       ...(opts.extraHeaders || {}),
     },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
@@ -543,7 +544,7 @@ function freeTextDefault(name: string, listing: ListingResult): string {
   const n = name.toLowerCase();
   const clean = (v: unknown) => cleanAspectValue(String(v ?? "").trim());
   if (n.includes("brand")) return clean(listing.brand);
-  if (n.includes("color")) return singleValue(listing.color);
+  if (/colou?r/.test(n)) return singleValue(listing.color);
   if (n.includes("shoe size") || n === "size") return cleanSize(listing.size);
   if (n.includes("material")) return singleValue(listing.material);
   if (n.includes("style"))
@@ -965,6 +966,29 @@ export async function fetchAccountOptions(
   };
 }
 
+// Postcode + country is all eBay needs for a posting location.
+export async function createPostingLocation(
+  accessToken: string,
+  postcode: string,
+): Promise<void> {
+  const r = await ebayRequest(
+    accessToken,
+    "POST",
+    `${EBAY_INV_BASE}/location/home-${postcode}`,
+    {
+      body: {
+        name: "Home",
+        location: { address: { postalCode: postcode, country: EBAY_COUNTRY } },
+        locationTypes: ["WAREHOUSE"],
+        merchantLocationStatus: "ENABLED",
+      },
+      extraHeaders: CL,
+    },
+  );
+  if (!r.ok)
+    throw new Error(publishErrorMessage("Could not create the location", r));
+}
+
 // ── The full publish flow for one item ───────────────────────────────────────
 
 export interface PublishInput {
@@ -1024,7 +1048,7 @@ function strictQualityMode(): boolean {
   );
 }
 
-const CL = { "Content-Language": "en-US" };
+const CL = { "Content-Language": EBAY_LOCALE };
 
 // A published offer already exists for this SKU (e.g. the same bin code was
 // reused for a second batch). Publishing again would silently overwrite the
@@ -1137,7 +1161,7 @@ export async function publishListing(
     !check(options.locations, shipping.locationKey)
   )
     throw new Error(
-      "A selected shipping policy or location no longer exists. Select it again.",
+      "A selected postage policy or location no longer exists. Select it again.",
     );
   if (!check(options.returns, shipping.returnPolicyId))
     throw new Error(
@@ -1185,23 +1209,24 @@ export async function publishListing(
     condition,
     conditionDescription: listing.condition_notes || "",
     availability: { shipToLocationAvailability: { quantity: 1 } },
-    ...(shipping.weightOz !== undefined || shipping.lengthIn !== undefined
+    ...(shipping.weightG !== undefined || shipping.lengthCm !== undefined
       ? {
           packageWeightAndSize: {
-            ...(shipping.weightOz !== undefined
-              ? { weight: { value: shipping.weightOz, unit: "OUNCE" } }
+            ...(shipping.weightG !== undefined
+              ? { weight: { value: shipping.weightG, unit: "GRAM" } }
               : {}),
-            ...(shipping.lengthIn !== undefined
+            ...(shipping.lengthCm !== undefined
               ? {
                   dimensions: {
-                    length: shipping.lengthIn,
-                    width: shipping.widthIn,
-                    height: shipping.heightIn,
-                    unit: "INCH",
+                    length: shipping.lengthCm,
+                    width: shipping.widthCm,
+                    height: shipping.heightCm,
+                    unit: "CENTIMETER",
                   },
                 }
               : {}),
-            packageType: SAFE_PACKAGE_TYPE,
+            // packageType is optional and its accepted values differ per site,
+            // so it is left for eBay Australia to default.
           },
         }
       : {}),

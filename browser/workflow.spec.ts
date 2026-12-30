@@ -94,21 +94,21 @@ async function shipping(page: Page) {
     .getByRole("button", { name: "Load my eBay policies and locations" })
     .click();
   await page
-    .getByLabel("Shipping policy", { exact: true })
+    .getByLabel("Postage policy", { exact: true })
     .selectOption("ship");
   await page.getByLabel("Payment policy", { exact: true }).selectOption("pay");
   await page.getByLabel("Return policy", { exact: true }).selectOption("ret");
   await page
-    .getByLabel("Shipping origin", { exact: true })
+    .getByLabel("Posting from", { exact: true })
     .selectOption("home");
   await page
     .getByText("Package weight and dimensions (optional)", { exact: true })
     .click();
   for (const [label, value] of [
-    ["Packed weight (oz)", "24"],
-    ["Length (in)", "10"],
-    ["Width (in)", "8"],
-    ["Height (in)", "6"],
+    ["Packed weight (g)", "24"],
+    ["Length (cm)", "10"],
+    ["Width (cm)", "8"],
+    ["Height (cm)", "6"],
   ])
     await page.getByLabel(label, { exact: true }).fill(value);
 }
@@ -166,7 +166,7 @@ test("partial image upload stops publication; retry preserves reviewed fields", 
     calls++;
     const b = r.request().postDataJSON();
     expect(b.listing.title).toBe("Canon R5 Camera");
-    expect(b.shipping.weightOz).toBe(24);
+    expect(b.shipping.weightG).toBe(24);
     expect(b.expectedPhotoCount).toBe(2);
     return r.fulfill({ json: { success: true, listingId: "12345" } });
   });
@@ -329,7 +329,7 @@ test("defaults the seller policies and allows review without package measurement
           fulfillment: [
             {
               id: "usual",
-              name: "USPS Ground Advantage ($7.95), 2 day handling",
+              name: "AusPost Parcel",
             },
             { id: "heavy", name: "$9.95" },
           ],
@@ -338,17 +338,21 @@ test("defaults the seller policies and allows review without package measurement
             { id: "ret", name: "Returns Accepted,Seller,30 Days,Money Back#1" },
           ],
           locations: [
-            { id: "home", name: "Hustle at Home Mom HQ · 84095 · US" },
+            { id: "home", name: "Home · 7000 · AU" },
           ],
         },
       },
     }),
   );
   await draft(page);
-  await expect(page.getByLabel("Shipping policy", { exact: true })).toHaveValue(
-    "usual",
+  // Two postage policies: the seller chooses.
+  await expect(page.getByLabel("Postage policy", { exact: true })).toHaveValue(
+    "",
   );
-  await expect(page.getByLabel("Shipping origin", { exact: true })).toHaveValue(
+  await page
+    .getByLabel("Postage policy", { exact: true })
+    .selectOption("usual");
+  await expect(page.getByLabel("Posting from", { exact: true })).toHaveValue(
     "home",
   );
   await page
@@ -358,12 +362,12 @@ test("defaults the seller policies and allows review without package measurement
     page.getByRole("button", { name: "Post this to eBay" }),
   ).toBeEnabled();
   await page
-    .getByLabel("Shipping policy", { exact: true })
+    .getByLabel("Postage policy", { exact: true })
     .selectOption("heavy");
   await page
     .getByRole("button", { name: "Load my eBay policies and locations" })
     .click();
-  await expect(page.getByLabel("Shipping policy", { exact: true })).toHaveValue(
+  await expect(page.getByLabel("Postage policy", { exact: true })).toHaveValue(
     "heavy",
   );
 });
@@ -392,4 +396,39 @@ test("start new batch warns about unposted drafts, then clears saved work across
   await expect(page.getByText("Restoring saved work…")).toBeHidden();
   await expect(page.locator(".thumb")).toHaveCount(0);
   await expect(page.locator(".title-input")).toHaveCount(0);
+});
+
+test("a seller with no posting location can save one from a postcode", async ({
+  page,
+}) => {
+  await setup(page);
+  let saved = "";
+  await page.route("**/api/ebay/location", (r) => {
+    saved = r.request().postDataJSON().postcode;
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.route("**/api/ebay/options", (r) =>
+    r.fulfill({
+      json: {
+        ok: true,
+        options: {
+          fulfillment: [{ id: "post", name: "AusPost Parcel" }],
+          payment: [{ id: "pay", name: "Payment" }],
+          returns: [{ id: "ret", name: "Returns" }],
+          locations: saved
+            ? [{ id: `home-${saved}`, name: `Home · ${saved} · AU` }]
+            : [],
+        },
+      },
+    }),
+  );
+  await draft(page);
+  const save = page.getByRole("button", { name: "Save posting location" });
+  await expect(save).toBeDisabled();
+  await page.getByLabel("Postcode", { exact: true }).fill("7000");
+  await save.click();
+  await expect(page.getByLabel("Posting from", { exact: true })).toHaveValue(
+    "home-7000",
+  );
+  await expect(save).toHaveCount(0);
 });

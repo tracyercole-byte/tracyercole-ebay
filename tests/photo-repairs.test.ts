@@ -115,11 +115,11 @@ it("uses GTIN retrieval without requiring a barcode in the seller title", async 
             {
               itemId: "gtin-test",
               title: "Example Originals Pants XXL",
-              itemWebUrl: "https://www.ebay.com/itm/123",
-              price: { value: "40", currency: "USD" },
+              itemWebUrl: "https://www.ebay.com.au/itm/123",
+              price: { value: "40", currency: "AUD" },
               conditionId: "3000",
               shippingOptions: [
-                { shippingCost: { value: "5", currency: "USD" } },
+                { shippingCost: { value: "5", currency: "AUD" } },
               ],
             },
           ],
@@ -242,10 +242,10 @@ it("excludes a wrong-style collaboration while allowing reordered identifying wo
   const item = (id: string, title: string) => ({
     itemId: id,
     title,
-    itemWebUrl: "https://www.ebay.com/itm/" + id,
+    itemWebUrl: "https://www.ebay.com.au/itm/" + id,
     conditionId: "3000",
-    price: { value: "30", currency: "USD" },
-    shippingOptions: [{ shippingCost: { value: "5", currency: "USD" } }],
+    price: { value: "30", currency: "AUD" },
+    shippingOptions: [{ shippingCost: { value: "5", currency: "AUD" } }],
   });
   vi.stubGlobal(
     "fetch",

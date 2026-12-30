@@ -165,6 +165,7 @@ export function apparelMatchScore(title: string, l: ListingResult): number {
     );
   const targetColors = colors(
     l.item_specifics?.Color ||
+      l.item_specifics?.Colour ||
       (Array.isArray(l.color) ? l.color.join(" ") : l.color || ""),
   );
   const candidateColors = colors(title);

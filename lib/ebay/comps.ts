@@ -97,7 +97,7 @@ export function matchesApparelSize(
       .trim();
   const size = normalize(
     listing.size || listing.item_specifics?.Size || "",
-  ).replace(/^us /, "");
+  ).replace(/^(?:au|us|uk) /, "");
   const wanted = aliases.find((row) => row.includes(size));
   if (!wanted) return true;
   // Longer phrases win so "extra large" cannot count as plain Large.
@@ -395,7 +395,7 @@ export async function searchComps(
         const u = new URL(it.url);
         return (
           u.protocol === "https:" &&
-          (u.hostname === "www.ebay.com" || u.hostname === "ebay.com")
+          /^(www\.)?ebay\.com(\.au)?$/.test(u.hostname)
         );
       } catch {
         return false;

@@ -87,13 +87,13 @@ export const shippingSchema = z
     paymentPolicyId: z.string().min(1).max(100),
     returnPolicyId: z.string().min(1).max(100),
     locationKey: z.string().min(1).max(100),
-    weightOz: z.number().finite().positive().max(2400).optional(),
-    lengthIn: z.number().finite().positive().max(200).optional(),
-    widthIn: z.number().finite().positive().max(200).optional(),
-    heightIn: z.number().finite().positive().max(200).optional(),
+    weightG: z.number().finite().positive().max(68000).optional(),
+    lengthCm: z.number().finite().positive().max(500).optional(),
+    widthCm: z.number().finite().positive().max(500).optional(),
+    heightCm: z.number().finite().positive().max(500).optional(),
   })
   .refine((s) => {
-    const count = [s.lengthIn, s.widthIn, s.heightIn].filter(
+    const count = [s.lengthCm, s.widthCm, s.heightCm].filter(
       (x) => x !== undefined,
     ).length;
     return count === 0 || count === 3;

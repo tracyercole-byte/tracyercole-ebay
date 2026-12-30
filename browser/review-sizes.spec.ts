@@ -19,7 +19,7 @@ async function seedShoes(page: Page) {
         ok: true,
         options: {
           fulfillment: [
-            { id: "usual", name: "USPS Ground Advantage ($7.95), 2 day handling" },
+            { id: "usual", name: "AusPost Parcel" },
           ],
           payment: [{ id: "pay", name: "Managed Payments" }],
           returns: [{ id: "ret", name: "Returns Accepted,Seller,30 Days" }],

@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
           {
             ok: false,
-            error: "Connect eBay to choose policies and shipping origin.",
+            error: "Connect eBay to choose policies and posting location.",
           },
           { status: 401 },
         );

@@ -128,10 +128,10 @@ it("uses one broader search, filters wrong sizes and conditions, and deduplicate
     itemId: id,
     title,
     conditionId,
-    itemWebUrl: `https://www.ebay.com/itm/${id}`,
-    price: { value: "25", currency: "USD" },
+    itemWebUrl: `https://www.ebay.com.au/itm/${id}`,
+    price: { value: "25", currency: "AUD" },
     shippingOptions: shipping
-      ? [{ shippingCost: { value: "5", currency: "USD" } }]
+      ? [{ shippingCost: { value: "5", currency: "AUD" } }]
       : [],
   });
   vi.stubGlobal(

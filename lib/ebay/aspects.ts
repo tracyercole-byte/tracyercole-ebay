@@ -124,6 +124,16 @@ export function sanitizeNumericAspects(
   return dropped;
 }
 
+// Fold Australian spellings onto American ones for comparison only.
+function usSpelling(s: string): string {
+  return s
+    .toLowerCase()
+    .replace(/colour/g, "color")
+    .replace(/\bgrey/g, "gray")
+    .replace(/jewellery/g, "jewelry")
+    .replace(/personalis/g, "personaliz");
+}
+
 // Match a value against eBay's allowed list, case-insensitively and tolerating
 // singular/plural (so "Unisex Adult" resolves to the valid "Unisex Adults").
 // Returns the canonical allowed value, or null if there's no match.
@@ -134,7 +144,9 @@ export function matchAllowed(value: string, allowed: string[]): string | null {
     const lv = v.toLowerCase();
     if (lv === ls || lv === `${ls}s` || `${lv}s` === ls) return v;
   }
-  return null;
+  // American vs Australian spelling: "Gray" → "Grey", "Multicolor" → "Multicolour".
+  const spelled = usSpelling(ls);
+  return allowed.find((v) => usSpelling(v) === spelled) ?? null;
 }
 
 // Rename model-provided aspect keys to eBay's exact (canonical) aspect names,
@@ -150,8 +162,13 @@ export function canonicalizeAspectKeys(
   for (const a of meta) {
     if (a.name) canonical.set(a.name.toLowerCase(), a.name);
   }
+  // eBay Australia says "Colour" where the app says "Color".
+  for (const a of meta) {
+    const k = usSpelling(a.name);
+    if (!canonical.has(k)) canonical.set(k, a.name);
+  }
   for (const key of Object.keys(aspects)) {
-    const proper = canonical.get(key.toLowerCase());
+    const proper = canonical.get(key.toLowerCase()) ?? canonical.get(usSpelling(key));
     if (proper && proper !== key) {
       if (!aspects[proper]) aspects[proper] = aspects[key];
       delete aspects[key];
@@ -200,7 +217,7 @@ function normalizeSizeToken(value: string): string {
   return value
     .trim()
     .replace(/^(?:(?:wo)?men'?s|w|m)\s+/i, "")
-    .replace(/^(?:uk|eu|us)\s*/i, "")
+    .replace(/^(?:aus?|nz|uk|eur?|usa?)(?![a-z])\s*/i, "")
     .replace(/^(\d+)\s+1\/2\b/, "$1.5")
     .replace(/^(\d+)\.0\b/, "$1")
     .trim();
@@ -238,41 +255,58 @@ function matchSizeToken(value: string, allowed: string[]): string | null {
   return null;
 }
 
-// `region` is the size system the aspect wants ("US" for plain Size on eBay US,
-// "UK" for UK Shoe Size…). A label printed in several systems
-// ("US M / UK M / EU M", "US 8 / UK 12 / EU 40") is reduced to that system's
-// part; a part with no system prefix is assumed to already be in it. Another
-// system's part is only used for letter sizes — UK 12 is not US 12.
+// The size system a label names: "AU 12", "US 8", "Women's UK 5". AU and NZ
+// share one system.
+function sizeSystem(p: string): string {
+  const m =
+    /^(?:(?:(?:wo)?men'?s|w|m)\s+)?(aus?|nz|uk|eur?|usa?)(?![a-z])/i.exec(p);
+  if (!m) return "";
+  const s = m[1].toUpperCase();
+  return s === "NZ" ? "AU" : s.slice(0, 2);
+}
+// "US 8" is a numbered size; "US M" and "US 2XL" mean the same in every system.
+const isNumbered = (p: string) => /^\d+(?![\da-z])/i.test(normalizeSizeToken(p));
+
+// `region` is the size system the aspect wants ("AU" for plain Size on eBay
+// Australia, "UK" for UK Shoe Size…). A label printed in several systems
+// ("AU 12 / US 8 / EU 40") is reduced to that system's part; a part with no
+// system is read as the system before it ("US 8/10"), else as `region`. A
+// numbered size from another system is never used — US 8 is not AU 8.
 export function snapStandardSize(
   value: string,
   allowed: string[],
-  region = "US",
+  region = "AU",
 ): string | null {
-  const whole = matchSizeToken(value, allowed);
-  if (whole) return whole;
+  const exact = matchAllowed(value, allowed);
+  if (exact) return exact;
+  let previous = "";
   const parts = value
     .split(/\s*(?:\/|\||,|;)\s*/)
     .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length < 2) return null;
-  const system = (p: string) =>
-    /^(?:(?:wo)?men'?s\s+)?(uk|eu|us)\b/i.exec(p)?.[1].toUpperCase() ?? "";
-  const ordered = [
-    ...parts.filter((p) => system(p) === region),
-    ...parts.filter((p) => !system(p)),
-    ...parts.filter(
-      (p) => system(p) && system(p) !== region && !/\d/.test(p),
-    ),
-  ];
-  for (const p of ordered) {
-    const m = matchSizeToken(p, allowed);
+    .filter(Boolean)
+    .map((text) => ({ text, system: (previous = sizeSystem(text) || previous) }));
+  if (!parts.length) return null;
+  const usable = (p: { text: string; system: string }) =>
+    !p.system || p.system === region || !isNumbered(p.text);
+  const match = (text: string) =>
+    matchSizeToken(text, allowed) ??
+    matchAllowed(`${region} ${normalizeSizeToken(text)}`, allowed);
+  if (parts.every(usable)) {
+    const whole = match(value);
+    if (whole) return whole;
+  }
+  for (const p of [
+    ...parts.filter((p) => p.system === region),
+    ...parts.filter((p) => p.system !== region && usable(p)),
+  ]) {
+    const m = match(p.text);
     if (m) return m;
   }
   return null;
 }
 
 function sizeRegion(aspectName: string): string {
-  return /^(uk|eu|us)\b/i.exec(aspectName.trim())?.[1].toUpperCase() ?? "US";
+  return /^(au|uk|eu|us)\b/i.exec(aspectName.trim())?.[1].toUpperCase() ?? "AU";
 }
 
 // Snap size specifics onto eBay's standard values; drop an OPTIONAL size we

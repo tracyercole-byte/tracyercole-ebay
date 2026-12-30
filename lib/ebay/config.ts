@@ -9,7 +9,7 @@
 //                         (e.g. https://your-app.vercel.app/api/ebay/callback)
 //   SESSION_SECRET      — random string used to encrypt the stored eBay token
 //
-// Optional marketplace overrides (defaults are the US site). Set all three
+// Optional marketplace overrides (defaults are eBay Australia). Set all three
 // together for another marketplace, e.g. UK: EBAY_MARKETPLACE_ID=EBAY_GB,
 // EBAY_CATEGORY_TREE_ID=3, EBAY_CURRENCY=GBP. After changing them, regenerate
 // the offline category fallback with scripts/refresh-category-map.ts.
@@ -22,9 +22,9 @@ export const EBAY_META_BASE = "https://api.ebay.com/sell/metadata/v1";
 export const EBAY_TAX_BASE = "https://api.ebay.com/commerce/taxonomy/v1";
 // Media API (photo uploads). Replaces the retired Trading API UploadSiteHostedPictures.
 export const EBAY_MEDIA_BASE = "https://apim.ebay.com/commerce/media/v1_beta";
-export const EBAY_MARKETPLACE_ID = process.env.EBAY_MARKETPLACE_ID || "EBAY_US";
-export const EBAY_CATEGORY_TREE_ID = process.env.EBAY_CATEGORY_TREE_ID || "0";
-export const EBAY_CURRENCY = process.env.EBAY_CURRENCY || "USD";
+export const EBAY_MARKETPLACE_ID = process.env.EBAY_MARKETPLACE_ID || "EBAY_AU";
+export const EBAY_CATEGORY_TREE_ID = process.env.EBAY_CATEGORY_TREE_ID || "15";
+export const EBAY_CURRENCY = process.env.EBAY_CURRENCY || "AUD";
 
 export const EBAY_SCOPES = [
   "https://api.ebay.com/oauth/api_scope",

@@ -696,7 +696,7 @@ export default function Home() {
                 ...(patch.size !== undefined
                   ? {
                       // Shoe categories: US Shoe Size / Shoe Width follow the
-                      // edited size (EU/UK converted to US).
+                      // edited size (converted to AU/US).
                       item_specifics: syncShoeSizeSpecifics(
                         {
                           ...g.listing,
